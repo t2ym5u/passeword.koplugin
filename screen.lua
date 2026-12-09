@@ -27,6 +27,7 @@ local T               = require("ffi/util").template
 
 local MenuHelper = require("menu_helper")
 local ScreenBase = require("screen_base")
+local Timer      = require("timer")
 local SeenHistory = require("seen_history")
 local Game       = lrequire("game")
 local W          = lrequire("widgets")
@@ -181,15 +182,28 @@ end
 -- Timers: one tick per second, only the timer widget is refreshed.
 -- ---------------------------------------------------------------------------
 
+-- The countdown reads a game-common Timer (paused while the reader sleeps)
+-- instead of taking one second off per tick: a tick runs late when a repaint
+-- is slow, and a turn used to last longer than announced.
 function PassewordScreen:_startCountdown(seconds)
+    self:_stopCountdown()
     self.time_left = seconds
-    self._tick_gen = (self._tick_gen or 0) + 1
     local gen = self._tick_gen
+    self:_restartClock(seconds)
     self:schedule(1, function() self:_onTick(gen) end)
+end
+
+function PassewordScreen:_restartClock(seconds)
+    if self._clock then self._clock:stop() end
+    self._clock = Timer:new()
+    self._clock:start()
+    self._clock_base = seconds
 end
 
 function PassewordScreen:_stopCountdown()
     self._tick_gen = (self._tick_gen or 0) + 1
+    if self._clock then self._clock:stop() end
+    self._clock = nil
 end
 
 function PassewordScreen:_timerText()
@@ -197,20 +211,21 @@ function PassewordScreen:_timerText()
     return string.format("%d:%02d", math.floor(t / 60), t % 60)
 end
 
+-- Repaints the timer frame alone (fixed size), when its text changed.
 function PassewordScreen:_refreshTimer()
     if not self.timer_widget then return end
-    self.timer_widget:setText(self:_timerText())
-    UIManager:setDirty(self, function()
-        return "fast", self.timer_frame and self.timer_frame.dimen or self.dimen
-    end)
+    local text = self:_timerText()
+    if text == self.timer_widget.text then return end
+    self.timer_widget:setText(text)
+    self:repaintPart(self.timer_frame)
 end
 
 local TIMED = { turn = true, tb_turn = true, final_turn = true }
 
 function PassewordScreen:_onTick(gen)
     local phase = self.game.phase
-    if gen ~= self._tick_gen or not TIMED[phase] then return end
-    self.time_left = math.max(0, (self.time_left or 0) - 1)
+    if gen ~= self._tick_gen or not TIMED[phase] or not self._clock then return end
+    self.time_left = math.max(0, self._clock_base - math.floor(self._clock:getElapsed()))
     if self.time_left <= 0 then
         if phase == "turn" then
             self:onTimeUp()
@@ -222,6 +237,7 @@ function PassewordScreen:_onTick(gen)
         -- Tie-break: the other clue-giver's 10 s start.
         self.game:tbSwitch()
         self.time_left = Game.TB_SLICE
+        self:_restartClock(Game.TB_SLICE)
         self:_refreshBanner()
     end
     self:_refreshTimer()
