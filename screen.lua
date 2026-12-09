@@ -34,7 +34,8 @@ local W          = lrequire("widgets")
 
 local DeviceScreen = Device.screen
 
--- Words remembered across games, per language (the whole bank: ~3400 in French).
+-- Words remembered across games, per language (the whole bank: ~3400 in
+-- French, ~3600 in English).
 local SEEN_MAX = 4000
 
 local GAME_RULES_EN = [[

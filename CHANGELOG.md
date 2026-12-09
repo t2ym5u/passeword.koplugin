@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.3.0] - 2026-12-09
+
+### Added
+- Twice as many English words: 3,583 (was 1,687), on all five levels:
+  919 (was 458), 817 (396), 709 (339), 631 (280) and 507 (214). The game
+  still remembers the last 4,000 words it dealt, so it goes through the
+  whole bank before repeating one. Words already dealt to English players
+  stay in the history; the draws themselves change, since they come from a
+  bigger bank.
+
+### Changed
+- Picks up game-common 1.25.0: board zoom with clue bands on every side,
+  board refreshes through the screen.
+- French words no longer include characters still under copyright or
+  trademark: Astérix, Obélix, Tintin, Zorro, Superman, Batman and Babar
+  are replaced by Barbe Bleue, Petit Chaperon rouge, Phileas Fogg,
+  Ali Baba, Chat botté, d'Artagnan and Belle au bois dormant. Word counts
+  are unchanged.
+
 ## [1.2.9] - 2026-12-09
 
 ### Changed
